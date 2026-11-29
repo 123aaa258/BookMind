@@ -1,4 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import Bookshelf from './Bookshelf.jsx';
+import Companion from './Companion.jsx';
+import Plugins from './Plugins.jsx';
+import Reader from './Reader.jsx';
 
 const NAV_TABS = [
   { id: 'shelf', label: '书架' },
@@ -7,8 +11,15 @@ const NAV_TABS = [
   { id: 'plugins', label: '插件管理' }
 ];
 
+function citationKeyword(excerpt) {
+  const compact = String(excerpt || '').replace(/\s+/g, ' ').replace(/^[\s.…]+|[\s.…]+$/g, '');
+  return compact.length > 24 ? compact.slice(0, 24) : compact;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('shelf');
+  const [selectedBook, setSelectedBook] = useState(null);
+  const [readerTarget, setReaderTarget] = useState(null);
   const [health, setHealth] = useState({ status: 'CHECKING', spiApiVersion: '-', llmConfigured: false });
 
   useEffect(() => {
@@ -16,72 +27,42 @@ export default function App() {
     fetch('/api/health')
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
       .then((data) => {
-        if (!cancelled) {
-          setHealth(data);
-        }
+        if (!cancelled) setHealth(data);
       })
       .catch(() => {
-        if (!cancelled) {
-          setHealth({ status: 'OFFLINE', spiApiVersion: '-', llmConfigured: false });
-        }
+        if (!cancelled) setHealth({ status: 'OFFLINE', spiApiVersion: '-', llmConfigured: false });
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
+
+  function openBook(book) {
+    setSelectedBook(book);
+    setReaderTarget(null);
+    setActiveTab('reader');
+  }
+
+  function openCitation(citation) {
+    if (!citation?.bookId) return;
+    setSelectedBook({ id: citation.bookId, title: citation.bookTitle || '未命名书籍' });
+    setReaderTarget({ locator: citation.locator, keyword: citationKeyword(citation.excerpt) });
+    setActiveTab('reader');
+  }
 
   return (
     <div className="bm-shell">
       <header className="bm-header">
-        <div className="bm-brand">
-          <img src="/logo.png" alt="BookMind logo" className="bm-logo" />
-          <div>
-            <h1>BookMind</h1>
-            <p>本地私人电子书库与 AI 伴读服务</p>
-          </div>
-        </div>
-        <nav className="bm-nav" aria-label="主导航">
-          {NAV_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={activeTab === tab.id ? 'bm-tab active' : 'bm-tab'}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </nav>
-        <div className="bm-status" data-testid="health-badge">
-          后端状态: <strong>{health.status}</strong> · SPI v{health.spiApiVersion}
-        </div>
+        <div className="bm-brand"><img src="/logo.png" alt="BookMind logo" className="bm-logo" /><div><h1>BookMind</h1><p>本地书库与 AI 伴读</p></div></div>
+        <nav className="bm-nav" aria-label="主导航">{NAV_TABS.map((tab) => <button key={tab.id} type="button" aria-current={activeTab === tab.id ? 'page' : undefined} className={activeTab === tab.id ? 'bm-tab active' : 'bm-tab'} onClick={() => setActiveTab(tab.id)}>{tab.label}</button>)}</nav>
+        <div className="bm-status" data-testid="health-badge"><span className={`health-dot ${health.status === 'UP' ? 'online' : ''}`} /><span>后端状态: <strong>{health.status}</strong> · SPI v{health.spiApiVersion}</span></div>
       </header>
 
       <main className="bm-main">
-        {activeTab === 'shelf' && (
-          <section className="bm-card">
-            <h2>个人书架（Role 1 · PR-F1）</h2>
-            <p>展示扫描到的本地 TXT 与外部插件扩展的 PDF 书籍封面、作者与格式标签。</p>
-          </section>
-        )}
-        {activeTab === 'reader' && (
-          <section className="bm-card">
-            <h2>在线章节阅读器（Role 1 · PR-F2）</h2>
-            <p>支持目录切换、阅读进度记录，以及从 AI 伴读引用角标直达定位高亮。</p>
-          </section>
-        )}
-        {activeTab === 'companion' && (
-          <section className="bm-card">
-            <h2>AI 伴读问答（Role 1 · PR-F3）</h2>
-            <p>严格分区展示「OpenAI 兼容模型回答」与「本地 Lucene 检索原文证据」，点击引用直达原文。</p>
-          </section>
-        )}
-        {activeTab === 'plugins' && (
-          <section className="bm-card">
-            <h2>扩展插件管理（Role 1 · PR-F4）</h2>
-            <p>直观查看内置解析器与外部 plugins/ 目录中发现的格式插件状态、版本与隔离诊断信息。</p>
-          </section>
-        )}
+        {activeTab === 'shelf' && <Bookshelf onOpenBook={openBook} />}
+        {activeTab === 'reader' && <Reader key={`${selectedBook?.id || 'none'}:${readerTarget?.locator || ''}:${readerTarget?.keyword || ''}`} book={selectedBook} target={readerTarget} onBackToShelf={() => setActiveTab('shelf')} />}
+        <div className={activeTab === 'companion' ? 'tab-panel' : 'tab-panel tab-panel-hidden'}>
+          <Companion onOpenCitation={openCitation} />
+        </div>
+        {activeTab === 'plugins' && <Plugins />}
       </main>
     </div>
   );

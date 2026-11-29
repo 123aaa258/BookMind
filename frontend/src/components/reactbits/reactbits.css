@@ -1,0 +1,60 @@
+/* React Bits 组件样式（MIT 组件本地裁剪版，仅保留 BookMind 用到的效果） */
+
+.rb-spotlight-card {
+  --spotlight-x: 50%;
+  --spotlight-y: 50%;
+  --spotlight-color: rgba(255, 255, 255, 0.16);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.rb-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .25s ease;
+  background: radial-gradient(240px circle at var(--spotlight-x) var(--spotlight-y), var(--spotlight-color), transparent 65%);
+}
+
+.rb-spotlight-card:hover::before,
+.rb-spotlight-card:focus-within::before { opacity: 1; }
+
+.rb-spotlight-card > * { position: relative; z-index: 2; }
+
+.rb-shiny-text {
+  display: inline-block;
+  color: transparent;
+  background: linear-gradient(105deg, rgba(255, 255, 255, .42) 35%, #ffffff 50%, rgba(255, 255, 255, .42) 65%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: rb-shine 4.5s linear infinite;
+}
+
+.rb-shiny-disabled { animation: none; background: none; -webkit-text-fill-color: currentColor; color: inherit; }
+
+@keyframes rb-shine {
+  from { background-position: 220% center; }
+  to { background-position: -120% center; }
+}
+
+.rb-gradient-text {
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rb-gradient-flow 9s ease-in-out infinite;
+}
+
+@keyframes rb-gradient-flow {
+  0%, 100% { background-position: 0% center; }
+  50% { background-position: 100% center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-shiny-text, .rb-gradient-text { animation: none; }
+}
