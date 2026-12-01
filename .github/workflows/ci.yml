@@ -72,12 +72,12 @@ jobs:
           python-version: '3.12'
 
       - name: Package standalone release and record SHA-256
-        run: python .github/release/package.py ../release
+        run: python .github/release/package.py "${{ runner.temp }}/bookmind-release"
 
       - uses: actions/upload-artifact@v4
         with:
           name: bookmind-release
-          path: ../release/
+          path: ${{ runner.temp }}/bookmind-release
           if-no-files-found: error
 
   release-smoke:
