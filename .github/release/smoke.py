@@ -82,7 +82,9 @@ def verify_endpoints(port):
     plugins = json.loads(get("/api/plugins"))
     check(any(p["id"] == "pdf-pdfbox" and p["status"] == "ACTIVE" for p in plugins), "PDF plugin inactive")
     books = json.loads(get("/api/books"))
-    check({book["format"] for book in books} == {"txt", "pdf"}, "Expected packaged TXT and PDF samples")
+    if {book["format"] for book in books} != {"txt", "pdf"}:
+        status = json.loads(get("/api/library/status"))
+        raise RuntimeError(f"Expected packaged TXT and PDF samples; scan failures: {status['failures']!r}")
     pdf_id = next(book["id"] for book in books if book["format"] == "pdf")
     hits = json.loads(get("/api/rag/search?" + urlencode({"q": "蓝鹭", "bookId": pdf_id})))
     hit = next((item for item in hits if item["bookId"] == pdf_id and item["locator"] == "page:2"), None)
